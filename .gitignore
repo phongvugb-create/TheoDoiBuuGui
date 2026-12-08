@@ -1,0 +1,12 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+TestResults/
+
+# Docker / OS
+.DS_Store
+Thumbs.db
