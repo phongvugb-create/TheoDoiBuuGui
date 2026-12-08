@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Theo dõi Bưu gửi - Đề tài 08</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">📦</div>
+        <div>
+          <h1>TheoDoiBuuGui</h1>
+          <p>Hệ thống theo dõi hành trình bưu gửi phân tán (.NET 10 · RabbitMQ · SignalR)</p>
+        </div>
+      </div>
+      <div class="status-pill" id="signalrStatus">
+        <span class="dot offline"></span>
+        <span>Đang kết nối SignalR...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="customer">🔍 Khách hàng (Tra cứu &amp; Real-time)</button>
+      <button class="tab-btn" data-tab="operator">🚚 Nhân viên (Tạo &amp; Cập nhật)</button>
+    </div>
+
+    <!-- CUSTOMER TAB -->
+    <section id="tab-customer" class="tab-panel active">
+      <div class="card">
+        <h2>Tra cứu hành trình bưu gửi</h2>
+        <div class="search-row">
+          <input type="text" id="lookupCode" placeholder="Nhập mã bưu gửi (vd: VN20261208-F034FF)..." />
+          <button class="btn primary" id="btnLookup">Tra cứu</button>
+          <button class="btn secondary" id="btnSubscribeOne">Theo dõi mã này</button>
+          <button class="btn outline" id="btnSubscribeAll">Theo dõi TẤT CẢ</button>
+        </div>
+        <div id="lookupFeedback" class="feedback"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" id="shipmentDetailCard">
+          <h3>Thông tin &amp; Hành trình bưu gửi</h3>
+          <div id="shipmentSummary" class="empty-state">
+            Nhập mã bưu gửi để xem trạng thái hiện tại và lịch sử các chặng.
+          </div>
+          <ul id="historyTimeline" class="timeline"></ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h3>Thông báo Real-time (SignalR)</h3>
+            <button class="btn small outline" id="btnClearFeed">Xóa</button>
+          </div>
+          <div id="realtimeFeed" class="feed">
+            <div class="empty-state">Chưa có thông báo mới. Hãy bật "Theo dõi TẤT CẢ" hoặc theo dõi một mã cụ thể.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OPERATOR TAB -->
+    <section id="tab-operator" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Tạo bưu gửi mới</h3>
+          <form id="createForm" class="form-stack">
+            <label>Người gửi
+              <input type="text" id="senderName" required placeholder="Nguyễn Văn A" />
+            </label>
+            <label>Người nhận
+              <input type="text" id="receiverName" required placeholder="Trần Thị B" />
+            </label>
+            <label>Vị trí tiếp nhận ban đầu
+              <input type="text" id="initialLocation" placeholder="Kho tiếp nhận (mặc định)" />
+            </label>
+            <label>Ghi chú
+              <input type="text" id="createNote" placeholder="Hàng dễ vỡ / Giao hỏa tốc..." />
+            </label>
+            <button type="submit" class="btn primary">Tạo bưu gửi</button>
+          </form>
+          <div id="createFeedback" class="feedback"></div>
+        </div>
+
+        <div class="card">
+          <h3>Cập nhật trạng thái / vị trí</h3>
+          <form id="updateForm" class="form-stack">
+            <label>Mã bưu gửi
+              <input type="text" id="updateCode" required placeholder="VN20261208-XXXXXX" />
+            </label>
+            <label>Trạng thái mới
+              <select id="updateStatus">
+                <option value="InTransit">InTransit (Đang vận chuyển)</option>
+                <option value="AtHub">AtHub (Đã đến kho/bưu cục)</option>
+                <option value="Delivered">Delivered (Giao thành công)</option>
+                <option value="Failed">Failed (Giao thất bại)</option>
+                <option value="Created">Created (Mới tạo)</option>
+              </select>
+            </label>
+            <label>Vị trí điểm xử lý
+              <input type="text" id="updateLocation" required placeholder="Kho trung chuyển Tân Bình" />
+            </label>
+            <label>Ghi chú
+              <input type="text" id="updateNote" placeholder="Đã xuất kho..." />
+            </label>
+            <button type="submit" class="btn primary">Cập nhật &amp; Phát sự kiện</button>
+          </form>
+          <div id="updateFeedback" class="feedback"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row">
+          <h3>Danh sách bưu gửi gần đây</h3>
+          <button class="btn small outline" id="btnRefreshList">Làm mới</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã bưu gửi</th>
+                <th>Người gửi → Người nhận</th>
+                <th>Trạng thái</th>
+                <th>Vị trí hiện tại</th>
+                <th>Cập nhật lúc</th>
+              </tr>
+            </thead>
+            <tbody id="shipmentsTableBody">
+              <tr><td colspan="5" class="empty-state">Đang tải...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
