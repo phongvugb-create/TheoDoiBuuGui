@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Customer.Client/Customer.Client.csproj" />
+  <Project Path="Notification.Service/Notification.Service.csproj" />
+  <Project Path="Operator.Client/Operator.Client.csproj" />
+  <Project Path="TheoDoiBuuGui.Shared/TheoDoiBuuGui.Shared.csproj" />
+  <Project Path="Tracking.Api/Tracking.Api.csproj" />
+</Solution>
